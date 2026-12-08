@@ -611,7 +611,7 @@ function pregled() {
     ${zi2 ? (S ? `<span class="mali">${o && ((server.izbori.zagreb_nocenje || {})[zi2] || []).includes(o.ime) ? `<span class="zn djeca">✓ Martina je potvrdila vaš odgovor</span>` : esc(stizeMartini())}</span>`
       : `<a class="btn glavni" href="#javi" style="align-self:flex-start">Pošalji odgovor Martini</a>`) : ""}
   </div>`;
-  h += `<div class="rok"><div class="kartica-vrh"><span class="ikona ik-bijela" aria-hidden="true">🗳️</span><b>Do ${esc(D.javiti_do)} javite na što biste voljeli ići</b></div><span class="mali">Fakultativne aktivnosti: u Planu kod svake izaberite <strong>Idemo svi</strong>, <strong>Samo djeca</strong> ili <strong>Ne idemo</strong>. ${esc(D.javiti_zasto)}</span><a class="btn" href="#plan">Označi u planu</a></div>`;
+  // Okvir „Do 30.11. javite na što biste voljeli ići” maknut 8.12. (Martina: zastario; rok je prošao)
   h += djecaKartica();
   h += izgubljenoBlok();
   if (o) {

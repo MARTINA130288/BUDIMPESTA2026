@@ -361,11 +361,25 @@ function kolikoHtml() {
     <div id="koliko-r" aria-live="polite"><p class="mali mut">Stisni tipku. Mobitel će pitati smiješ li pokazati gdje si – stisni „Dopusti”.</p></div>
     <button class="kutak-btn" id="koliko-b" type="button">🚗 Izmjeri!</button></div>`;
 }
-function izmjeri() {
+/* Zašto lokacija ne radi (9.12., Martina: „na mom mobitelu s uključenom lokacijom ne radi”) – poruka za roditelja po uzroku */
+const UGRADJENI = /; wv\)|FBAN|FBAV|Instagram|WhatsApp/i.test(navigator.userAgent);   // preglednik unutar druge aplikacije
+function lokacijaGreska(kod) {
+  const otvoriUChromeu = UGRADJENI ? `<li><b>Stranica je otvorena unutar druge aplikacije</b> (WhatsApp, Facebook…). Gore desno ⋮ → „Otvori u Chromeu”, pa pokušaj ondje.</li>` : "";
+  if (kod === 1) return `<p><b>Mobitel ne dopušta lokaciju ovoj stranici.</b> Zamoli mamu ili tatu:</p><ol class="mali">${otvoriUChromeu}
+    <li><b>Chrome:</b> lijevo od adrese stranice dodirni ikonu (⚙ ili lokot) → Dopuštenja → Lokacija → <b>Dopusti</b>. Pa ponovno „Izmjeri!”.</li>
+    <li><b>Aplikacija s početnog zaslona:</b> dugo drži ikonu → ⓘ (Informacije o aplikaciji) → Dopuštenja → Lokacija → Dopusti.</li>
+    <li><b>Ako ni to ne pomogne:</b> Postavke mobitela → Aplikacije → Chrome → Dopuštenja → Lokacija → „Dopusti samo dok se aplikacija upotrebljava”.</li></ol><p class="mali mut">(kod 1 – lokacija odbijena)</p>`;
+  if (kod === 3) return `<p><b>Mobitel predugo traži gdje smo.</b> Pokušaj ponovno – uz prozor ili vani ide brže.</p>${UGRADJENI ? `<ol class="mali">${otvoriUChromeu}</ol>` : ""}<p class="mali mut">(kod 3 – isteklo vrijeme)</p>`;
+  return `<p><b>Mobitel trenutno ne zna gdje smo.</b> Provjeri je li lokacija uključena (povuci traku s vrha ekrana → Lokacija) i pokušaj ponovno.</p>${UGRADJENI ? `<ol class="mali">${otvoriUChromeu}</ol>` : ""}<p class="mali mut">(kod ${kod || "?"} – lokacija nije dostupna)</p>`;
+}
+async function izmjeri() {
   const c = cilj(), r = $("koliko-r"); if (!c || !r) return;
   if (!navigator.geolocation) { r.innerHTML = `<p>Ovaj mobitel ne može pokazati gdje smo. Pitaj mamu ili tatu! 😊</p>`; return; }
+  // Ako je lokacija za ovu stranicu već zabranjena, Chrome više ne pita – odmah reci kako to promijeniti
+  try { if (navigator.permissions && (await navigator.permissions.query({ name: "geolocation" })).state === "denied") { r.innerHTML = lokacijaGreska(1); return; } } catch (e) {}
   r.innerHTML = `<p>Mjerim… ⏳</p>`;
-  navigator.geolocation.getCurrentPosition(p => {
+  // Prvo brzo (mreža), a ako istekne vrijeme, još jednom preciznije (GPS) i dulje
+  const trazi = (precizno) => navigator.geolocation.getCurrentPosition(p => {
     const km = zracnom([p.coords.latitude, p.coords.longitude], c.ll), cesta = km * (c.cesta || 1.3);
     if (cesta < 3) { r.innerHTML = `<span class="km">Stigli smo! 🎉</span><p>Dobro došli${c.naziv === "kuće" ? " kući" : ""}!</p>`; return; }
     const min = Math.max(5, Math.round(cesta / 85 * 60 / 5) * 5), h = Math.floor(min / 60), m = min % 60;
@@ -374,8 +388,11 @@ function izmjeri() {
     r.innerHTML = `<span class="km">još oko ${Math.round(cesta)} km</span>
       <p>Otprilike <b>${vrijeme}</b> vožnje, bez pauza. Zračnom linijom ${Math.round(km)} km.</p>
       ${solinSplit >= 2 ? `<p>To je kao ${solinSplit} puta od Solina do Splita! 😮</p>` : `<p>Skoro smo tamo! 🙌</p>`}`;
-  }, () => { r.innerHTML = `<p>Ne mogu naći gdje smo (lokacija je možda isključena). Pokušaj ponovno ili pitaj mamu ili tatu.</p>`; },
-  { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+  }, e => {
+    if (e && e.code === 3 && !precizno) { r.innerHTML = `<p>Još malo… ⏳ (tražim preciznije)</p>`; trazi(true); return; }
+    r.innerHTML = lokacijaGreska(e && e.code);
+  }, precizno ? { enableHighAccuracy: true, timeout: 30000, maximumAge: 120000 } : { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+  trazi(false);
 }
 
 /* ---------- Izazovi: bingo i mađarski (9.12.) – kvačice samo na ovom mobitelu ---------- */

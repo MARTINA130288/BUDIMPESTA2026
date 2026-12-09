@@ -146,8 +146,8 @@ DTSTART:20261212T113500Z
 DTEND:20261212T115000Z
 SUMMARY:🎄 Prema The Magicu
 LOCATION:Hajós u. 25\, oko 25 min pješice
-DESCRIPTION:Dolazak 13:00–13:30.\nPlan: https://martina130288.github.io/B
- UDIMPESTA2026/#plan
+DESCRIPTION:Budimo točni: stol je od 13:00 do 15:00 i ne može se produlji
+ ti.\nPlan: https://martina130288.github.io/BUDIMPESTA2026/#plan
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Prema The Magicu
